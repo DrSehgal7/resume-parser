@@ -1,0 +1,14 @@
+Django==5.0.0
+psycopg2-binary  # PostgreSQL adapter
+djangorestframework==3.15.0
+django-cors-headers==4.3.1 # For connecting React (3000) to Django (8000)
+gunicorn # Production server
+python-dotenv # For loading environment variables from .env file
+# AI/LangChain Dependencies
+langchain
+langchain-google-genai # Google Gemini integration for LangChain
+pydantic # For structured output
+# File Handling/Parsing (Optional, choose one)
+pypdf
+python-docx
+Pillow # Required for ImageField in Django models
