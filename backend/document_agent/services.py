@@ -113,6 +113,14 @@ def parse_resume(resume_file: UploadedFile) -> dict:
         # Verify and normalize the Pydantic model structure
         CandidateProfile(**parsed_data) 
         
+        # Validate email format
+        email = parsed_data.get('email', 'N/A')
+        if email and email != 'N/A':
+            validated_email = validate_email_format(email)
+            if not validated_email:
+                logger.warning(f"Invalid email format detected: {email}. Setting to N/A.")
+                parsed_data['email'] = 'N/A'
+        
         # Add internal status for Django
         parsed_data['extraction_status'] = 'SUCCESS'
         
@@ -125,6 +133,53 @@ def parse_resume(resume_file: UploadedFile) -> dict:
     except Exception as e:
         logger.error(f"LLM API or chain failure: {e}")
         return {'extraction_status': 'FAILED', 'error': f'LLM API failure: {str(e)}'}
+
+
+def validate_email_format(email: str) -> bool:
+    """
+    Validates email format with strict rules.
+    Returns True if valid, False otherwise.
+    """
+    import re
+    
+    if not email or email == 'N/A':
+        return False
+    
+    # Basic email regex pattern
+    email_pattern = r'^[a-zA-Z0-9][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    
+    # Check basic format
+    if not re.match(email_pattern, email):
+        return False
+    
+    # Additional validation rules
+    # 1. Must have exactly one @
+    if email.count('@') != 1:
+        return False
+    
+    # 2. Username and domain parts
+    username, domain = email.split('@')
+    
+    # 3. Username should not be only numbers
+    if username.isdigit():
+        return False
+    
+    # 4. Username should not start with numbers only (first 3 chars)
+    if len(username) >= 3 and username[:3].isdigit():
+        logger.warning(f"Email username starts with numbers: {email}")
+        # Allow but log warning
+    
+    # 5. Domain should have at least one dot
+    if '.' not in domain:
+        return False
+    
+    # 6. Domain extension should be valid (at least 2 chars)
+    domain_parts = domain.split('.')
+    if len(domain_parts[-1]) < 2:
+        return False
+    
+    return True
+
 
 
 # --- Document Request Agent Functions ---
